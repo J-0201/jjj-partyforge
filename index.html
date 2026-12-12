@@ -129,9 +129,9 @@ function fighterArt(x,y,color,name,flip){g.save();g.translate(x,y);if(flip)g.sca
 function bikeArt(x,y,color,flip){g.save();g.translate(x,y);if(flip)g.scale(1,-1);ellipse(-20,10,12,12,'#222','#9ff',3);ellipse(20,10,12,12,'#222','#9ff',3);panel(-32,-8,64,18,9,grad(-32,-8,64,18,color,'#223'),'#dff',3);ellipse(2,-8,10,10,'#132744','#9ff',2);rect(-28,-2,12,6,'#6ee7ff');rect(16,-2,12,6,'#6ee7ff');g.restore()}
 
 /* ===== 四款高保真复刻 ===== */
-const GAMES=[
+const ALL_GAMES=[
 {
- id:'sushi',name:'寿司大乱斗',icon:'🍣',desc:'厨房货架格斗：两键移动，松手蓄力跳，撞人自动挥刀',duration:60,
+ id:'sushi',disabled:true,name:'寿司大乱斗',icon:'🍣',desc:'厨房货架格斗：两键移动，松手蓄力跳，撞人自动挥刀',duration:60,
  init(ps){return {plats:[{x:35,y:160,w:255,h:18},{x:355,y:160,w:255,h:18},{x:670,y:160,w:255,h:18},{x:170,y:300,w:620,h:18},{x:35,y:440,w:305,h:18},{x:620,y:440,w:305,h:18}],pot:{x:390,y:470,w:180,h:70},players:ps.map((p,i)=>({x:120+i*150,y:100,vx:0,vy:0,face:1,lives:3,hold:'',holdT:0,prevL:false,prevR:false,stun:0,attack:0,cool:0,spawn:i})),candies:Array.from({length:7},()=>({x:rand(80,880),y:pick([140,280,420]),v:pick([1,2,3]),ph:rand(0,6)}))}},
  update(gm,dt,ps){gm.players.forEach((q,i)=>{if(q.lives<=0)return;const inp=ps[i].input;
   if(inp.left&&!q.prevL){q.hold='L';q.holdT=0}if(inp.right&&!q.prevR){q.hold='R';q.holdT=0}
@@ -225,6 +225,7 @@ const GAMES=[
  }
 }
 ];
+const GAMES=ALL_GAMES.filter(g=>!g.disabled);
 function drawAnti(s,i,vw,vh,color){
  rect(0,0,vw,vh,grad(0,0,vw,vh,'#17204a','#080e20'));
  for(let x=0;x<vw;x+=60){rect(x,vh*.5,40,2,'#3a4c85');rect(x+20,vh*.5+4,20,2,'#243060')}
