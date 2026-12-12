@@ -71,7 +71,7 @@
   box.querySelector('#netJoin').onclick=join;
 
   const gv=document.createElement('div');gv.id='guestView';
-  gv.innerHTML='<video id="guestVideo" autoplay playsinline muted></video><button id="guestClose">退出联机</button>';
+  gv.innerHTML='<video id="guestVideo" autoplay playsinline muted controls></video><button id="guestClose">退出联机</button>';
   document.body.appendChild(gv);
   const nc=document.createElement('div');nc.id='netControls';
   nc.innerHTML='<div id="netStick"><div id="netKnob"></div></div><div id="netActs"></div>';
