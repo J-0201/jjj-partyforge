@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PartyForge 网页测试版 · 4399式多人小游戏集合</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root{--bg:#0d1020;--panel:#171c36;--line:#2d3563;--txt:#e8ecff;--dim:#9aa4d4;--acc:#ffcc4d;--acc2:#6ee7ff;--bad:#ff5c7a;--good:#59e39a}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 50% -20%,#202753 0,#0d1020 55%);color:var(--txt);font-family:"Courier New",Consolas,monospace;min-height:100vh}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:22px;letter-spacing:2px;color:var(--acc)}
+  .sub{color:var(--dim);font-size:12px;margin-top:4px}
+  .wrap{max-width:1040px;margin:0 auto;padding:20px}
+  .panel{background:linear-gradient(180deg,#1a2144,#131831);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 12px 40px #0008}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  label{font-size:13px;color:var(--dim)}
+  select,input{background:#0e1330;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:9px 12px;font-family:inherit;font-size:14px}
+  button{cursor:pointer;background:var(--acc);color:#16192c;border:0;border-radius:6px;padding:10px 18px;font:bold 14px "Courier New",monospace;transition:.15s}
+  button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+  button.small{padding:6px 10px;font-size:12px}
+  .hint{color:var(--dim);font-size:12px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+  .card{background:#111735;border:1px solid var(--line);border-radius:8px;padding:12px}
+  .card b{color:var(--acc2)}
+  .players{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .chip{padding:6px 10px;border-radius:99px;font-size:12px;border:1px solid currentColor}
+  canvas{width:100%;background:#080c1c;border:1px solid var(--line);border-radius:10px;display:block;image-rendering:pixelated}
+  .hud{display:flex;justify-content:space-between;gap:12px;margin:10px 0;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .scorebar{display:flex;gap:8px;flex-wrap:wrap}
+  .score{padding:5px 9px;border-radius:6px;background:#0e1430;border:1px solid var(--line);font-size:12px}
+  .center{text-align:center;padding:40px 10px}
+  .big{font-size:28px;color:var(--acc);margin:10px 0}
+  .tag{display:inline-block;padding:2px 8px;border:1px solid var(--acc2);color:var(--acc2);border-radius:4px;font-size:11px;margin-left:8px}
+  .hidden{display:none!important}
+  table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+  th{color:var(--acc2)}
+  .keys{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--dim)}
+  kbd{background:#0e1330;border:1px solid var(--line);border-bottom-width:3px;border-radius:4px;padding:2px 6px;color:var(--txt)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>PARTYFORGE <span class="tag">WEB TEST v0.1</span></h1><div class="sub">4399式多人小游戏集合 · 1–8人 · 单人测试 / 同键盘 / 多标签联机 · 乐趣优先</div></div>
+  <div class="hint">房间：<b id="roomLabel">PF2026</b>　|　复制地址到另一个标签页即可加入</div>
+</header>
+
+<div class="wrap">
+  <!-- MENU -->
+  <section id="menu" class="panel">
+    <h2 style="margin-top:0">开局设置</h2>
+    <div class="row">
+      <label>你的昵称 <input id="nick" maxlength="10" value="玩家"></label>
+      <label>人数
+        <select id="pcount"><option value="1" selected>1（单人测试）</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+      </label>
+      <label>赛制
+        <select id="mode"><option value="quick">快速混战（5局）</option><option value="survival">生存淘汰</option></select>
+      </label>
+      <button id="joinBtn">加入房间 / 准备</button>
+    </div>
+    <div class="keys" id="keyHelp"></div>
+    <p class="hint">空位由 AI 补位。所有小游戏均为 2D 轻画面，规则 5 秒上手。按 <kbd>并排打开多个标签页</kbd> 可模拟跨设备联机。</p>
+    <div class="grid" id="gameList"></div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="panel hidden">
+    <div class="row" style="justify-content:space-between">
+      <div><h2 style="margin:0">房间大厅</h2><div class="hint" id="hostInfo"></div></div>
+      <button class="ghost" id="leaveBtn">返回</button>
+    </div>
+    <div class="players" id="lobbyPlayers"></div>
+    <button id="startBtn">开始对局</button>
+    <p class="hint" id="lobbyHint">等待房主开始…</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="play" class="panel hidden">
+    <div class="hud">
+      <div>回合 <b id="roundLabel">1/5</b>　剩余 <b id="timeLabel">40</b>s</div>
+      <div><b id="gameName" style="color:var(--acc2)"></b> — <span id="gameDesc"></span></div>
+      <div id="hostTag" class="hint"></div>
+    </div>
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div class="hud"><div class="scorebar" id="scorebar"></div><div class="hint" id="tip"></div></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="panel hidden">
+    <div class="center"><div class="big" id="resultTitle">对局结束</div><div id="resultTable"></div>
+    <button id="againBtn">再来一局</button></div>
+  </section>
+</div>
+
+<script>
+/* ============================ 基础工具 ============================ */
+const $=s=>document.querySelector(s);
+const W=960,H=540;
+const cv=$('#cv'), g2=cv.getContext('2d');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const COLORS=['#ffcc4d','#6ee7ff','#ff7ab6','#59e39a','#ff8a5c','#b78cff','#ffffff','#88ff9f'];
+const roomCode=new URLSearchParams(location.search).get('room')||'PF2026';
+$('#roomLabel').textContent=roomCode;
+let myId='p'+Math.random().toString(36).slice(2,9);
+let myName=$('#nick').value||'玩家';
+let isHost=false, peers=new Map(), players=[], mySlot=0;
+let net=null, targetCount=4, mode='quick', totalRounds=5;
+let screen='menu', snapshot=null, lastPing=0;
+
+const KEYMAPS=[
+ {up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',action:'Space'},
+ {up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',action:'Enter'},
+ {up:'KeyI',down:'KeyK',left:'KeyJ',right:'KeyL',action:'KeyU'},
+ {up:'KeyT',down:'KeyG',left:'KeyF',right:'KeyH',action:'KeyR'},
+ {up:'Digit8',down:'Digit5',left:'Digit4',right:'Digit6',action:'Digit0'},
+ {up:'Numpad8',down:'Numpad5',left:'Numpad4',right:'Numpad6',action:'Numpad0'}
+];
+function keyText(m){return `${m.left}/${m.up}/${m.right}/${m.down} 移动，${m.action==='Space'?'空格':m.action.replace('Key','').replace('Digit','')} 动作`}
+const myInput=emptyInput();
+$('#keyHelp').innerHTML=KEYMAPS.slice(0,4).map((m,i)=>`<span>玩家${i+1}: ${keyText(m)}</span>`).join('');
+
+/* ============================ 消息总线 ============================ */
+function publish(msg){
+  msg.from=myId;
+  if('BroadcastChannel' in window){
+    if(!net) net=new BroadcastChannel('partyforge-'+roomCode);
+    net.postMessage(msg);
+  }else{
+    localStorage.setItem('pf-'+roomCode,JSON.stringify({...msg,t:Date.now()}));
+  }
+}
+if('BroadcastChannel' in window){
+  net=new BroadcastChannel('partyforge-'+roomCode);
+  net.onmessage=e=>handleMsg(e.data);
+}else{
+  window.addEventListener('storage',e=>{
+    if(e.key!=='pf-'+roomCode||!e.newValue)return;
+    try{handleMsg(JSON.parse(e.newValue))}catch(err){}
+  });
+}
+function handleMsg(m){
+  if(!m||m.from===myId)return;
+  if(m.type==='ping'){peers.set(m.from,{id:m.from,name:m.name,last:Date.now()});return}
+  if(m.type==='join'){peers.set(m.from,{id:m.from,name:m.name,last:Date.now()});publish({type:'ping',name:myName});if(isHost)renderLobby();return}
+  if(m.type==='start'){targetCount=m.count;mode=m.mode;totalRounds=m.mode==='survival'?8:5;goto('lobby');renderLobby();return}
+  if(m.type==='input'){
+    const p=players.find(p=>p.id===m.from);
+    if(p){Object.assign(p.input,m.input)}
+    return;
+  }
+  if(m.type==='snapshot'){
+    snapshot=m;
+    const idx=m.players?m.players.findIndex(p=>p.id===myId):-1;
+    if(idx>=0)mySlot=idx;
+    if(screen!=='play'&&m.phase!=='result')goto('play');
+    if(m.phase==='result'){showResult(m);return}
+    draw();
+    return;
+  }
+}
+
+function electHost(){
+  const ids=[myId,...peers.keys()].sort();
+  isHost=ids[0]===myId;
+  $('#hostTag').textContent=isHost?'你是房主（运行权威逻辑）':'已连接房主';
+  $('#hostInfo').textContent=isHost?'你是房主，可以开始对局':'等待房主开始';
+}
+setInterval(()=>{
+  const now=Date.now();
+  let changed=false;
+  for(const [id,p] of peers) if(now-p.last>6000){peers.delete(id);changed=true}
+  if(changed)electHost();
+  publish({type:'ping',name:myName});
+},1000);
+
+/* ============================ 输入 ============================ */
+const keyState={};
+function keyOf(p,act){const m=KEYMAPS[p.slot%KEYMAPS.length];return m[act]}
+window.addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.code))e.preventDefault();
+  if(keyState[e.code])return;
+  keyState[e.code]=true;
+  if(screen==='play'||screen==='lobby'){
+    const m=KEYMAPS[mySlot%KEYMAPS.length];
+    if(m.action===e.code){myInput.actionPressed=true;myInput.actionDown=true}
+    players.forEach(p=>{if(!p.isBot&&keyOf(p,'action')===e.code){p.input.actionPressed=true;p.input.actionDown=true}});
+  }
+});
+window.addEventListener('keyup',e=>{
+  keyState[e.code]=false;
+  if(screen==='play'||screen==='lobby'){
+    const m=KEYMAPS[mySlot%KEYMAPS.length];
+    if(m.action===e.code){myInput.actionDown=false;myInput.actionReleased=true}
+    players.forEach(p=>{if(!p.isBot&&keyOf(p,'action')===e.code){p.input.actionDown=false;p.input.actionReleased=true}});
+  }
+});
+function readInput(p){
+  const inp=p.input;
+  if(p.isBot)return;
+  inp.left=!!keyState[keyOf(p,'left')];
+  inp.right=!!keyState[keyOf(p,'right')];
+  inp.up=!!keyState[keyOf(p,'up')];
+  inp.down=!!keyState[keyOf(p,'down')];
+}
+function botThink(p,dt){
+  p.botT-=dt;
+  const i=p.input;
+  if(p.botT<=0){
+    p.botT=rand(.25,1);
+    p.botDir=pick(['left','right','up','down','none']);
+    i.left=i.right=i.up=i.down=false;
+    if(p.botDir!=='none')i[p.botDir]=true;
+    i.actionPressed=true;i.actionDown=true;
+    p.botHold=rand(.15,.7);
+  }
+  if(p.botHold>0){p.botHold-=dt;if(p.botHold<=0){i.actionDown=false;i.actionReleased=true}}
+}
+function emptyInput(){return {left:false,right:false,up:false,down:false,actionDown:false,actionPressed:false,actionReleased:false}}
+function clearEdges(i){i.actionPressed=false;i.actionReleased=false}
+function makePlayer(id,name,slot,isBot){
+  return {id,name,slot,isBot,color:COLORS[slot%COLORS.length],score:0,total:0,input:emptyInput(),botT:rand(.2,1),botHold:0,botDir:'none',alive:true,x:300,y:300,cutX:100+slot*140};
+}
+
+/* ============================ 小游戏定义 ============================ */
+const GAMES=[
+{
+ id:'miner',name:'黄金矿工竞速',desc:'钩爪摆动，按动作键抓取金矿，限时比谁赚得多',duration:40,
+ init(ps){return {gold:Array.from({length:14},()=>({x:rand(70,890),y:rand(170,510),r:rand(8,17),v:pick([5,5,10,20])})),hooks:ps.map((p,i)=>({id:p.id,x:90+i*(780/Math.max(1,ps.length-1)),ang:0,dir:1,len:0,st:'swing',gold:null,score:0}))}},
+ update(g,dt,ps){
+   g.hooks.forEach((h,i)=>{
+     const inp=ps[i].input;
+     if(h.st==='swing'){h.ang+=h.dir*1.6*dt;if(Math.abs(h.ang)>1.15)h.dir*=-1;if(inp.actionPressed)h.st='drop'}
+     else if(h.st==='drop'){
+       h.len+=260*dt;const hx=h.x+Math.sin(h.ang)*h.len,hy=70+Math.cos(h.ang)*h.len;
+       const hit=g.gold.find(o=>Math.hypot(o.x-hx,o.y-hy)<o.r+10);
+       if(hit){h.gold=hit;h.st='reel';g.gold.splice(g.gold.indexOf(hit),1)}
+       else if(h.len>470||hy>530){h.st='reel';h.gold=null}
+     }else{
+       h.len-=340*dt;if(h.len<=0){h.len=0;h.st='swing';if(h.gold){h.score+=h.gold.v;h.gold=null}}
+     }
+   });
+ },
+ render(s,ps){
+   g2.fillStyle='#11162c';g2.fillRect(0,70,W,H-70);
+   g2.fillStyle='#2a2140';g2.fillRect(0,70,W,30);
+   s.gold.forEach(o=>{g2.fillStyle=o.v>=20?'#ffd84d':o.v>=10?'#ffe98a':'#c9a24a';g2.beginPath();g2.arc(o.x,o.y,o.r,0,7);g2.fill()});
+   s.hooks.forEach((h,i)=>{
+     const ex=h.x+Math.sin(h.ang)*h.len,ey=70+Math.cos(h.ang)*h.len;
+     g2.strokeStyle='#8892c9';g2.lineWidth=2;g2.beginPath();g2.moveTo(h.x,70);g2.lineTo(ex,ey);g2.stroke();
+     g2.fillStyle=ps[i].color;g2.beginPath();g2.arc(ex,ey,8,0,7);g2.fill();
+     g2.fillStyle='#fff';g2.font='bold 13px monospace';g2.fillText(h.score,h.x-12,62);
+   });
+ }
+},
+{
+ id:'racer',name:'双人旋转赛车',desc:'踩油门绕圈，左右变道躲车，冲线得分（4399经典复刻）',duration:45,
+ init(ps){return {a:ps.map(()=>0),speed:ps.map(()=>0),lane:ps.map(()=>0),lap:ps.map(()=>0),boost:ps.map(()=>0)}},
+ update(g,dt,ps){
+   ps.forEach((p,i)=>{
+     const inp=p.input;
+     if(inp.up)g.speed[i]=Math.min(340,g.speed[i]+260*dt);else g.speed[i]=Math.max(80,g.speed[i]-160*dt);
+     if(inp.down)g.speed[i]=Math.max(30,g.speed[i]-300*dt);
+     if(inp.left)g.lane[i]=clamp(g.lane[i]-dt*1.4,-1.1,1.1);
+     if(inp.right)g.lane[i]=clamp(g.lane[i]+dt*1.4,-1.1,1.1);
+     if(inp.actionPressed&&g.boost[i]<=0){g.speed[i]+=180;g.boost[i]=1.2}
+     g.boost[i]=Math.max(0,g.boost[i]-dt);
+     const before=g.a[i];g.a[i]+=g.speed[i]/300*dt;
+     if(Math.floor(g.a[i]/(Math.PI*2))>Math.floor(before/(Math.PI*2)))g.lap[i]++;
+   });
+ },
+ render(s,ps){
+   const cx=480,cy=280,rx=360,ry=175;
+   g2.fillStyle='#0f1430';g2.fillRect(0,0,W,H);
+   g2.strokeStyle='#39427a';g2.lineWidth=76;g2.beginPath();g2.ellipse(cx,cy,rx,ry,0,0,7);g2.stroke();
+   g2.strokeStyle='#202955';g2.lineWidth=2;g2.setLineDash([18,18]);g2.beginPath();g2.ellipse(cx,cy,rx,ry,0,0,7);g2.stroke();g2.setLineDash([]);
+   ps.forEach((p,i)=>{
+     const off=g_lane(s,i),a=s.a[i]+i*.2;
+     const x=cx+Math.cos(a)*(rx+off),y=cy+Math.sin(a)*(ry+off*.5);
+     g2.save();g2.translate(x,y);g2.rotate(a+Math.PI/2);
+     g2.fillStyle=p.color;g2.fillRect(-9,-13,18,26);g2.fillStyle='#fff';g2.fillRect(-5,-8,10,6);g2.restore();
+     g2.fillStyle='#fff';g2.font='12px monospace';g2.fillText('圈'+s.lap[i],x-12,y-20);
+   });
+   function g_lane(st,i){return st.lane[i]*55}
+ }
+},
+{
+ id:'snake',name:'贪吃蛇围堵',desc:'吃豆变长，撞到任何蛇身即出局，活到最后/最长者胜',duration:40,
+ init(ps){return {snakes:ps.map((p,i)=>({id:p.id,body:[{x:150+i*180,y:270}],dx:1,dy:0,alive:true})),food:{x:480,y:270},t:0}},
+ update(g,dt,ps){
+   g.t+=dt;
+   g.snakes.forEach((s,i)=>{
+     if(!s.alive)return;const inp=ps[i].input;
+     if(inp.left&&s.dx!==1){s.dx=-1;s.dy=0}
+     if(inp.right&&s.dx!==-1){s.dx=1;s.dy=0}
+     if(inp.up&&s.dy!==1){s.dx=0;s.dy=-1}
+     if(inp.down&&s.dy!==-1){s.dx=0;s.dy=1}
+     const h=s.body[0],nh={x:h.x+s.dx*150*dt,y:h.y+s.dy*150*dt};
+     s.body.unshift(nh);
+     if(Math.hypot(nh.x-g.food.x,nh.y-g.food.y)<16){g.food={x:rand(50,910),y:rand(90,500)}}
+     else s.body.pop();
+     if(nh.x<10||nh.x>W-10||nh.y<80||nh.y>H-10)s.alive=false;
+     g.snakes.forEach((o,j)=>{if(i===j)return;o.body.forEach((b,k)=>{if(k<3)return;if(Math.hypot(nh.x-b.x,nh.y-b.y)<12)s.alive=false})});
+   });
+ },
+ render(s,ps){g2.fillStyle='#0d1228';g2.fillRect(0,0,W,H);g2.fillStyle='#ffcc4d';g2.beginPath();g2.arc(s.food.x,s.food.y,9,0,7);g2.fill();
+   s.snakes.forEach((s,i)=>{if(!s.alive)return;g2.fillStyle=ps[i].color;s.body.forEach((b,k)=>{g2.globalAlpha=1-k/s.body.length*.7;g2.beginPath();g2.arc(b.x,b.y,Math.max(3,8-k*.08),0,7);g2.fill()});g2.globalAlpha=1})}
+},
+{
+ id:'bomber',name:'泡泡堂混战',desc:'放泡泡炸开对手，注意别把自己炸到',duration:40,
+ init(ps){const start=[[80,110],[880,110],[80,490],[880,490],[480,110],[480,490],[80,300],[880,300]];
+   return {players:ps.map((p,i)=>({id:p.id,x:start[i][0],y:start[i][1],alive:true})),bombs:[],t:0}},
+ update(g,dt,ps){
+   g.t+=dt;
+   ps.forEach((p,i)=>{
+     const q=g.players[i];if(!q.alive)return;const inp=p.input;
+     const sp=170;if(inp.left)q.x-=sp*dt;if(inp.right)q.x+=sp*dt;if(inp.up)q.y-=sp*dt;if(inp.down)q.y+=sp*dt;
+     q.x=clamp(q.x,30,W-30);q.y=clamp(q.y,100,H-30);
+     if(inp.actionPressed&&g.bombs.length<24)g.bombs.push({x:Math.round(q.x/60)*60,y:Math.round(q.y/60)*60,t:2,owner:i});
+   });
+   g.bombs.forEach(b=>b.t-=dt);
+   g.bombs.filter(b=>b.t<=0).forEach(b=>{
+     g.players.forEach((q,i)=>{
+       if(!q.alive)return;
+       const hit=(Math.abs(q.x-b.x)<52&&Math.abs(q.y-b.y)<18)||(Math.abs(q.y-b.y)<52&&Math.abs(q.x-b.x)<18);
+       if(hit){q.alive=false;if(b.owner!==i)ps[b.owner].score+=3}
+     });
+   });
+   g.bombs=g.bombs.filter(b=>b.t>0);
+ },
+ render(s,ps){g2.fillStyle='#10162e';g2.fillRect(0,0,W,H);g2.strokeStyle='#1d264b';for(let x=0;x<W;x+=60){g2.beginPath();g2.moveTo(x,80);g2.lineTo(x,H);g2.stroke()}for(let y=80;y<H;y+=60){g2.beginPath();g2.moveTo(0,y);g2.lineTo(W,y);g2.stroke()}
+   s.bombs.forEach(b=>{g2.fillStyle=b.t<.6?'#ff5c7a':'#6ee7ff';g2.beginPath();g2.arc(b.x,b.y,13,0,7);g2.fill()});
+   s.players.forEach((q,i)=>{if(!q.alive)return;g2.fillStyle=ps[i].color;g2.beginPath();g2.arc(q.x,q.y,14,0,7);g2.fill();g2.fillStyle='#000';g2.beginPath();g2.arc(q.x-4,q.y-3,2,0,7);g2.arc(q.x+4,q.y-3,2,0,7);g2.fill()})}
+},
+{
+ id:'fruit',name:'切水果对战',desc:'移动刀口，水果进入区域时按动作键切开；切到炸弹扣分',duration:35,
+ init(ps){return {items:[],spawn:0,t:0}},
+ update(g,dt,ps){
+   g.t+=dt;g.spawn-=dt;
+   if(g.spawn<=0){g.spawn=rand(.35,.8);g.items.push({x:rand(80,880),y:560,vy:-rand(190,320),bomb:Math.random()<.18,r:rand(14,22)})}
+   g.items.forEach(o=>o.y+=o.vy*dt);
+   g.items=g.items.filter(o=>o.y>60);
+   ps.forEach((p,i)=>{
+     p.cutX=p.cutX===undefined?150+i*(660/Math.max(1,ps.length-1)):p.cutX;
+     const inp=p.input;if(inp.left)p.cutX-=260*dt;if(inp.right)p.cutX+=260*dt;p.cutX=clamp(p.cutX,40,W-40);
+     if(inp.actionPressed){
+       const hit=g.items.find(o=>Math.abs(o.x-p.cutX)<55&&o.y<430&&o.y>110);
+       if(hit){const idx=g.items.indexOf(hit);g.items.splice(idx,1);if(hit.bomb)p.score-=4;else p.score+=hit.bomb?0:2}
+     }
+   });
+ },
+ render(s,ps){g2.fillStyle='#121127';g2.fillRect(0,0,W,H);
+   s.items.forEach(o=>{g2.fillStyle=o.bomb?'#333':'#ff6b8a';g2.beginPath();g2.arc(o.x,o.y,o.r,0,7);g2.fill();if(o.bomb){g2.strokeStyle='#ff5c7a';g2.lineWidth=3;g2.beginPath();g2.moveTo(o.x-8,o.y-8);g2.lineTo(o.x+8,o.y+8);g2.stroke()}});
+   ps.forEach((p,i)=>{const x=p.cutX===undefined?100:x;g2.strokeStyle=p.color;g2.lineWidth=5;g2.beginPath();g2.moveTo(x-45,400);g2.lineTo(x+45,400);g2.stroke();g2.fillStyle=p.color;g2.font='12px monospace';g2.fillText('刀口',x-14,425)})}
+},
+{
+ id:'link',name:'连连看对战',desc:'方向键移动光标，动作键选两张相同图案消除，比手速',duration:40,
+ init(ps){const syms=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R'];let arr=[];syms.forEach(s=>arr.push(s,s));arr.sort(()=>Math.random()-.5);return {grid:arr,cursor:ps.map((p,i)=>({r:i%6,c:i%6,sel:-1})),cleared:[]}},
+ update(g,dt,ps){
+   ps.forEach((p,i)=>{
+     const c=g.cursor[i],inp=p.input;
+     if(inp.left)c.c=clamp(c.c-1,0,5);if(inp.right)c.c=clamp(c.c+1,0,5);
+     if(inp.up)c.r=clamp(c.r-1,0,5);if(inp.down)c.r=clamp(c.r+1,0,5);
+     if(inp.actionPressed){
+       const idx=c.r*6+c.c;if(g.cleared.includes(idx))return;
+       if(c.sel<0){c.sel=idx}
+       else if(c.sel!==idx&&g.grid[c.sel]===g.grid[idx]){g.cleared.push(c.sel,idx);p.score+=2;c.sel=-1}
+       else c.sel=-1;
+     }
+   });
+ },
+ render(s,ps){g2.fillStyle='#10162e';g2.fillRect(0,0,W,H);const cw=90,ch=68,ox=210,oy=100;
+   for(let r=0;r<6;r++)for(let c=0;c<6;c++){const idx=r*6+c;g2.fillStyle='#1b2348';g2.fillRect(ox+c*cw,oy+r*ch,cw-8,ch-8);
+     if(!s.cleared.includes(idx)){g2.fillStyle='#ffcc4d';g2.font='bold 28px monospace';g2.fillText(s.grid[idx],ox+c*cw+32,oy+r*ch+44)}}
+   ps.forEach((p,i)=>{const c=s.cursor[i],x=ox+c.c*cw,y=oy+c.r*ch;g2.strokeStyle=p.color;g2.lineWidth=3;g2.strokeRect(x-2,y-2,cw-4,ch-4);if(c.sel>=0){g2.fillStyle=p.color+'55';g2.fillRect(ox+(c.sel%6)*cw,oy+Math.floor(c.sel/6)*ch,cw-8,ch-8)}});
+   g2.fillStyle='#9aa4d4';g2.font='13px monospace';g2.fillText('剩余 '+Math.max(0,36-s.cleared.length),40,60)}
+},
+{
+ id:'icefire',name:'冰火人机关',desc:'站到与自己颜色相同的踏板上，全员保持3秒即可通关得分',duration:35,
+ init(ps){return {hold:0,plates:ps.map((p,i)=>({x:120+i*(720/Math.max(1,ps.length-1)),y:400,color:p.color})),done:0}},
+ update(g,dt,ps){
+   ps.forEach((p,i)=>{const inp=p.input;const sp=190;if(inp.left)p.x-=sp*dt;if(inp.right)p.x+=sp*dt;if(inp.up)p.y-=sp*dt;if(inp.down)p.y+=sp*dt;p.x=clamp(p.x,30,W-30);p.y=clamp(p.y,100,H-30)});
+   const ok=ps.every((p,i)=>Math.hypot(p.x-g.plates[i].x,p.y-g.plates[i].y)<34);
+   if(ok){g.hold+=dt;if(g.hold>=3){ps.forEach(p=>p.score+=5);g.hold=0;g.done++}}else g.hold=Math.max(0,g.hold-dt*2);
+ },
+ render(s,ps){g2.fillStyle='#0e1430';g2.fillRect(0,0,W,H);s.plates.forEach((pl,i)=>{g2.strokeStyle=pl.color;g2.lineWidth=4;g2.beginPath();g2.arc(pl.x,pl.y,28,0,7);g2.stroke()});
+   ps.forEach((p,i)=>{g2.fillStyle=p.color;g2.beginPath();g2.arc(p.x===undefined?100:p.x,p.y===undefined?300:p.y,13,0,7);g2.fill()});
+   g2.fillStyle='#fff';g2.font='16px monospace';g2.fillText('保持 '+s.hold.toFixed(1)+' / 3.0 秒　通关 '+s.done,40,60)}
+},
+{
+ id:'tank',name:'坦克大战',desc:'移动并射击，击中对手得分，被击中重新出生',duration:40,
+ init(ps){return {bullets:[],tanks:ps.map((p,i)=>({id:p.id,x:160+i*160,y:200+i*40,dx:1,dy:0,cool:0})),kills:ps.map(()=>0)}},
+ update(g,dt,ps){
+   ps.forEach((p,i)=>{
+     const t=g.tanks[i],inp=p.input;const sp=170;
+     if(inp.left){t.x-=sp*dt;t.dx=-1;t.dy=0}if(inp.right){t.x+=sp*dt;t.dx=1;t.dy=0}
+     if(inp.up){t.y-=sp*dt;t.dx=0;t.dy=-1}if(inp.down){t.y+=sp*dt;t.dx=0;t.dy=1}
+     t.x=clamp(t.x,30,W-30);t.y=clamp(t.y,100,H-30);t.cool=Math.max(0,t.cool-dt);
+     if(inp.actionPressed&&t.cool<=0){g.bullets.push({x:t.x,y:t.y,vx:t.dx*320,vy:t.dy*320,owner:i});t.cool=.45}
+   });
+   g.bullets.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt});
+   g.bullets.forEach(b=>{
+     g.tanks.forEach((t,i)=>{if(i===b.owner)return;if(Math.hypot(b.x-t.x,b.y-t.y)<18){b.dead=true;ps[b.owner].score+=3;t.x=rand(100,860);t.y=rand(140,480)}});
+   });
+   g.bullets=g.bullets.filter(b=>!b.dead&&b.x>0&&b.x<W&&b.y>80&&b.y<H);
+ },
+ render(s,ps){g2.fillStyle='#10162e';g2.fillRect(0,0,W,H);g2.strokeStyle='#1d264b';for(let x=0;x<W;x+=80){g2.beginPath();g2.moveTo(x,80);g2.lineTo(x,H);g2.stroke()}
+   s.bullets.forEach(b=>{g2.fillStyle='#ffcc4d';g2.beginPath();g2.arc(b.x,b.y,5,0,7);g2.fill()});
+   s.tanks.forEach((t,i)=>{g2.fillStyle=ps[i].color;g2.fillRect(t.x-14,t.y-14,28,28);g2.fillStyle='#fff';g2.fillRect(t.x+t.dx*12-4,t.y+t.dy*12-4,8,8)})}
+},
+{
+ id:'jump',name:'跳一跳挑战',desc:'按住动作键蓄力，松开起跳，落在下一个平台得分',duration:35,
+ init(ps){return {p:ps.map((p,i)=>({x:150+i*40,y:430,plat:0,charge:0,air:false,vy:0,tx:0,dead:false})),plats:Array.from({length:14},(_,i)=>({x:150+i*110,y:430,ok:true}))}},
+ update(g,dt,ps){
+   ps.forEach((p,i)=>{
+     const q=g.p[i],inp=p.input;
+     if(!q.air){
+       if(inp.actionDown)q.charge=Math.min(1,q.charge+dt*1.1);
+       if(inp.actionReleased){
+         q.air=true;q.tx=q.x+q.charge*260;q.vy=1;q.charge=0;
+       }
+     }else{
+       q.vy-=dt*2.4;q.y+=q.vy*70;
+       q.x+=(q.tx-q.x)*Math.min(1,dt*3);
+       if(q.y>=430){q.y=430;q.air=false;const near=g.plats.find(pl=>Math.abs(pl.x-q.x)<45);if(near){q.plat++;p.score+=1;q.x=near.x}else{q.dead=true;q.x=150;q.plat=0}}
+     }
+   });
+ },
+ render(s,ps){g2.fillStyle='#0e1430';g2.fillRect(0,0,W,H);s.plats.forEach(pl=>{g2.fillStyle='#2b3568';g2.fillRect(pl.x-40,430,80,50)});
+   ps.forEach((p,i)=>{const q=s.p[i];g2.fillStyle=q.dead?'#555':p.color;g2.fillRect(q.x-12,q.y-24,24,24);
+     if(!q.air&&q.charge>0){g2.fillStyle='#ff5c7a';g2.fillRect(q.x-30,398,60*q.charge,6)}});
+   g2.fillStyle='#fff';g2.font='13px monospace';g2.fillText('按住蓄力，松开起跳',40,60)}
+},
+{
+ id:'sumo',name:'相扑推挤',desc:'把对手撞出圆圈，自己留在场内得分',duration:35,
+ init(ps){return {b:ps.map((p,i)=>({id:p.id,x:480+Math.cos(i*6.28/ps.length)*90,y:300+Math.sin(i*6.28/ps.length)*90,vx:0,vy:0,alive:true}))}},
+ update(g,dt,ps){
+   ps.forEach((p,i)=>{
+     const b=g.b[i];if(!b.alive)return;const inp=p.input;
+     if(inp.left)b.vx-=420*dt;if(inp.right)b.vx+=420*dt;if(inp.up)b.vy-=420*dt;if(inp.down)b.vy+=420*dt;
+     b.vx*=Math.pow(.22,dt);b.vy*=Math.pow(.22,dt);b.x+=b.vx*dt;b.y+=b.vy*dt;
+   });
+   for(let i=0;i<g.b.length;i++)for(let j=i+1;j<g.b.length;j++){
+     const a=g.b[i],b=g.b[j];if(!a.alive||!b.alive)continue;
+     const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+     if(d<36&&d>0){const nx=dx/d,ny=dy/d;const push=(36-d)*3;a.vx-=nx*push;a.vy-=ny*push;b.vx+=nx*push;b.vy+=ny*push}
+   }
+   g.b.forEach((b,i)=>{if(Math.hypot(b.x-480,b.y-300)>230&&b.alive){b.alive=false;const alive=g.b.filter(x=>x.alive).length;ps[i].score+=alive+1}});
+ },
+ render(s,ps){g2.fillStyle='#10162e';g2.fillRect(0,0,W,H);g2.strokeStyle='#ffcc4d';g2.lineWidth=4;g2.beginPath();g2.arc(480,300,230,0,7);g2.stroke();
+   s.b.forEach((b,i)=>{if(!b.alive)return;g2.fillStyle=ps[i].color;g2.beginPath();g2.arc(b.x,b.y,18,0,7);g2.fill();g2.strokeStyle='#fff';g2.lineWidth=2;g2.stroke()})}
+}
+];
+
+$('#gameList').innerHTML=GAMES.map((gm,i)=>`<div class="card"><b>${i+1}. ${gm.name}</b><div class="hint">${gm.desc}</div><div class="hint">时长 ${gm.duration}s</div></div>`).join('');
+
+/* ============================ 流程控制 ============================ */
+function goto(s){
+  screen=s;
+  ['menu','lobby','play','result'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==s));
+}
+$('#joinBtn').onclick=()=>{
+  myName=$('#nick').value.trim()||'玩家';
+  targetCount=+$('#pcount').value;
+  mode=$('#mode').value;
+  publish({type:'join',name:myName});
+  electHost();
+  goto('lobby');
+  renderLobby();
+};
+$('#leaveBtn').onclick=()=>{peers.clear();goto('menu')};
+$('#startBtn').onclick=()=>{
+  if(!isHost){$('#lobbyHint').textContent='只有房主可以开始';return}
+  publish({type:'start',count:targetCount,mode});
+  startMatch();
+};
+$('#againBtn').onclick=()=>{goto('lobby');renderLobby()};
+
+function renderLobby(){
+  const list=[{id:myId,name:myName},...peers.values()].slice(0,targetCount);
+  $('#lobbyPlayers').innerHTML=list.map((p,i)=>`<span class="chip" style="color:${COLORS[i%COLORS.length]}">${COLORS[i%COLORS.length]}● ${p.name||p.id.slice(0,5)}${p.id===myId?'（你）':''}</span>`).join('')+
+    Array.from({length:Math.max(0,targetCount-list.length)},(_,i)=>`<span class="chip" style="color:#667">AI 补位 ${i+1}</span>`).join('');
+  $('#startBtn').classList.toggle('hidden',!isHost);
+}
+
+let round=0,gs=null,roundTime=0,phase='idle',lastFrame=0,snapTimer=0;
+function startMatch(){
+  round=0;totalRounds=mode==='survival'?8:5;
+  const humans=[{id:myId,name:myName,isBot:false},...[...peers.values()].slice(0,targetCount-1).map(p=>({id:p.id,name:p.name||'玩家',isBot:false}))];
+  players=humans.map((p,i)=>makePlayer(p.id,p.name,i,false));
+  while(players.length<targetCount)players.push(makePlayer('bot'+Math.random().toString(36).slice(2,6),'AI'+players.length,players.length,true));
+  players.forEach((p,i)=>{p.score=0;p.total=0});
+  goto('play');beginRound();
+}
+function beginRound(){
+  const gm=GAMES[Math.floor(Math.random()*GAMES.length)];
+  gs=gm.init(players);
+  gs.__gameId=gm.id;
+  players.forEach(p=>{p.score=0;p.alive=true;clearEdges(p.input)});
+  roundTime=gm.duration;phase='playing';
+  $('#gameName').textContent=gm.name;$('#gameDesc').textContent=gm.desc;
+  publish({type:'roundStart',game:gm.id,round});
+}
+function finishRound(){
+  phase='intermission';roundTime=3;
+  players.forEach(p=>p.total+=p.score);
+}
+function nextRound(){
+  round++;
+  if(round>=totalRounds){
+    phase='result';
+    const finalSnap={phase:'result',players:players.map(p=>({id:p.id,name:p.name,color:p.color,total:p.total})),round,totalRounds};
+    snapshot=finalSnap;
+    publish({type:'snapshot',...finalSnap});
+    showResult(finalSnap);
+    goto('result');
+    return;
+  }
+  beginRound();
+}
+function showResult(s){
+  const arr=[...s.players].sort((a,b)=>b.total-a.total);
+  $('#resultTitle').textContent=arr[0]&&arr[0].id===myId?'你赢了！':'对局结束';
+  $('#resultTable').innerHTML=`<table><tr><th>名次</th><th>玩家</th><th>总分</th></tr>${arr.map((p,i)=>`<tr><td>${i+1}</td><td style="color:${p.color}">${p.name}</td><td>${p.total}</td></tr>`).join('')}</table>`;
+}
+
+/* ============================ 主循环 ============================ */
+function loop(ts){
+  const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;
+  if(screen==='play'&&isHost&&phase!=='idle'&&phase!=='result'){
+    if(phase==='playing'){
+      roundTime-=dt;
+      players.forEach(p=>{readInput(p);if(p.isBot)botThink(p,dt)});
+      curGame().update(gs,dt,players);
+      players.forEach(p=>clearEdges(p.input));
+      if(roundTime<=0)finishRound();
+    }else if(phase==='intermission'){roundTime-=dt;if(roundTime<=0)nextRound()}
+  }
+  if(screen==='play'&&isHost){
+    snapTimer+=dt;
+    if(snapTimer>.05){
+      snapTimer=0;
+      publish({type:'snapshot',phase,game:curGame().id,state:gs,round,totalRounds,time:Math.max(0,Math.round(roundTime)),players:players.map(p=>({id:p.id,name:p.name,color:p.color,isBot:p.isBot,score:p.score,total:p.total,cutX:p.cutX,x:p.x,y:p.y}))});
+    }
+  }else if(screen==='play'&&!isHost){
+    snapTimer+=dt;
+    if(snapTimer>.05){
+      snapTimer=0;
+      const m=KEYMAPS[mySlot%KEYMAPS.length];
+      myInput.left=!!keyState[m.left];myInput.right=!!keyState[m.right];myInput.up=!!keyState[m.up];myInput.down=!!keyState[m.down];
+      publish({type:'input',input:{...myInput}});
+      clearEdges(myInput);
+    }
+  }
+  if(screen==='play'){
+    $('#roundLabel').textContent=`${Math.min(round+1,totalRounds)}/${totalRounds}`;
+    $('#timeLabel').textContent=snapshot?snapshot.time:Math.round(roundTime);
+    if(snapshot){
+      $('#gameName').textContent=(GAMES.find(g=>g.id===snapshot.game)||{}).name||'';
+      $('#gameDesc').textContent=(GAMES.find(g=>g.id===snapshot.game)||{}).desc||'';
+      if(!isHost)draw();
+      $('#scorebar').innerHTML=snapshot.players.map(p=>`<span class="score" style="border-color:${p.color};color:${p.color}">${p.name} ${snapshot.phase==='intermission'?p.total:p.score}</span>`).join('');
+    }
+  }
+  requestAnimationFrame(loop);
+}
+function curGame(){
+  if(gs&&gs.__gameId)return GAMES.find(g=>g.id===gs.__gameId)||GAMES[0];
+  return GAMES.find(g=>g.id===(snapshot&&snapshot.game))||GAMES[0];
+}
+requestAnimationFrame(loop);
+
+/* ============================ 绘制 ============================ */
+function draw(){
+  if(!snapshot||!snapshot.state)return;
+  const gm=GAMES.find(g=>g.id===snapshot.game);if(!gm)return;
+  g2.clearRect(0,0,W,H);
+  gm.render(snapshot.state,snapshot.players);
+  if(snapshot.phase==='intermission'){
+    g2.fillStyle='rgba(8,12,28,.78)';g2.fillRect(0,0,W,H);
+    g2.fillStyle='#ffcc4d';g2.font='bold 42px monospace';g2.textAlign='center';g2.fillText('本局结束！',W/2,H/2-10);
+    g2.fillStyle='#e8ecff';g2.font='18px monospace';g2.fillText('即将进入下一局…',W/2,H/2+32);g2.textAlign='left';
+  }
+}
+</script>
+</body>
+</html>
