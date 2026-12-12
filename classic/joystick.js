@@ -15,6 +15,12 @@
     .cacts button:active{background:#ffd23f;color:#5b3a00;transform:translateY(3px);box-shadow:0 2px 0 #c47b00}
     .cacts .primary{width:96px;height:96px;background:linear-gradient(180deg,#ffd23f,#f2a900);border-color:#c47b00;color:#5b3a00;font-size:22px}
     #ctrlToggle{position:fixed;right:12px;top:12px;z-index:40;background:#0009;color:#fff;border:2px solid #ffd23f;border-radius:8px;padding:7px 12px;font:bold 12px "Microsoft YaHei",sans-serif}
+    #classicRotate{position:fixed;inset:0;z-index:80;background:#071022f2;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;font:16px "Microsoft YaHei",sans-serif}
+    #classicRotate.on{display:flex}
+    #classicRotate .ph{width:64px;height:112px;border:4px solid #ffd23f;border-radius:14px;animation:crot 1.8s ease-in-out infinite}
+    #classicRotate button{background:linear-gradient(180deg,#ffd23f,#f2a900);color:#5b3a00;border:2px solid #c47b00;border-radius:8px;padding:10px 18px;font:bold 15px "Microsoft YaHei",sans-serif}
+    @keyframes crot{50%{transform:rotate(90deg)}}
+    @media (orientation:portrait){body.classic-mobile #classicRotate.on{display:flex}}
   `;
   document.head.appendChild(style);
   const wrap=document.createElement('div');
@@ -28,13 +34,20 @@
   addBtn(cfg.actionLabel||'A',cfg.action,'primary');
   const toggle=document.createElement('button');
   toggle.id='ctrlToggle';document.body.appendChild(toggle);
+  const rotate=document.createElement('div');rotate.id='classicRotate';
+  rotate.innerHTML='<div class="ph"></div><div>请把手机横过来</div><div style="font-size:12px;color:#9fb0d8">横屏后使用左下摇杆</div><button>一键横屏 / 全屏</button>';
+  document.body.appendChild(rotate);
+  function lockScreen(){document.documentElement.requestFullscreen?.().then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{});}
+  rotate.querySelector('button').onclick=lockScreen;
+  document.addEventListener('pointerdown',()=>{if(isMobile())lockScreen()},{once:true});
   function isMobile(){return mode==='mobile'||(mode==='auto'&&matchMedia('(pointer:coarse)').matches)}
   function apply(){
     const on=isMobile();wrap.classList.toggle('on',on);toggle.textContent=on?'手机模式':'电脑模式';
     document.body.classList.toggle('classic-mobile',on);
-    if(on){document.documentElement.requestFullscreen?.().catch(()=>{});window.screen.orientation?.lock?.('landscape').catch(()=>{})}
-    else{try{window.screen.orientation?.unlock?.()}catch(e){}}
+    rotate.classList.toggle('on',on && matchMedia('(orientation:portrait)').matches);
+    if(!on){rotate.classList.remove('on');try{window.screen.orientation?.unlock?.()}catch(e){}}
   }
+  window.addEventListener('orientationchange',()=>rotate.classList.toggle('on',isMobile()&&matchMedia('(orientation:portrait)').matches));
   function send(code,down){const e=new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true,cancelable:true});window.dispatchEvent(e);document.dispatchEvent(e)}
   const held=new Set();
   function set(code,down){if(down){if(!held.has(code)){held.add(code);send(code,true)}}else if(held.has(code)){held.delete(code);send(code,false)}}
