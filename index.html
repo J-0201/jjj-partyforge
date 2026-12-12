@@ -41,16 +41,26 @@
   #keyOverlay th,#keyOverlay td{border-color:#33406e}
   #keyOverlay button{float:right}
   table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left}th{color:var(--blue2)}
-  .touchpad{display:none;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px auto;max-width:400px;user-select:none;-webkit-user-select:none}
-  .touchpad button{background:#eaf2ff;color:#123f7a;border:2px solid #7fa9dd;border-radius:12px;padding:17px 0;font-size:20px;box-shadow:0 4px 0 #4d7cb5;touch-action:none}
-  .touchpad .act{grid-column:3;grid-row:1/3;background:var(--yellow);color:#5b3a00;border-color:#c47b00}
-  @media (pointer:coarse){.touchpad{display:grid}}
+  .touchpad{display:none;user-select:none;-webkit-user-select:none}
+  .touchpad .dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:4px;pointer-events:auto}
+  .touchpad .dpad button,.touchpad .acts button{background:#eaf2ffdd;color:#123f7a;border:3px solid #7fa9dd;border-radius:16px;font-size:22px;font-weight:bold;box-shadow:0 5px 0 #4d7cb5;touch-action:none;padding:0}
+  .touchpad .dpad button:active,.touchpad .acts button:active{background:var(--yellow);color:#5b3a00;transform:translateY(3px);box-shadow:0 2px 0 #c47b00}
+  .touchpad .dpad .up{grid-area:1/2}.touchpad .dpad .left{grid-area:2/1}.touchpad .dpad .right{grid-area:2/3}.touchpad .dpad .down{grid-area:3/2}
+  .touchpad .acts{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+  .touchpad .acts button{width:78px;height:78px;border-radius:50%;font-size:17px}
+  .touchpad .acts .act{background:linear-gradient(180deg,#ffd23f,#f2a900);border-color:#c47b00;color:#5b3a00;width:92px;height:92px;font-size:24px}
+  .touchpad .acts .shield{background:#dbe8ffdd;color:#123f7a;font-size:16px}
+  @media (pointer:coarse){.touchpad{display:flex}}
+  #rotateHint{display:none;position:fixed;inset:0;z-index:50;background:#071022f2;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;font-size:18px}
+  #rotateHint .phone{width:70px;height:120px;border:4px solid #ffd23f;border-radius:14px;transform:rotate(0deg);animation:rot 1.8s ease-in-out infinite}
+  @keyframes rot{50%{transform:rotate(90deg)}}
+  @media (orientation:portrait) and (pointer:coarse){body.playing #rotateHint{display:flex}}
   body.playing header{display:none}body.playing .wrap{padding:0;max-width:none}body.playing #play.panel{padding:0;border:0;border-radius:0;box-shadow:none;margin:0;background:#070b18;min-height:100dvh}
   body.playing #play .hud:first-child{position:fixed;top:0;left:0;right:0;z-index:5;padding:7px 10px;background:linear-gradient(#000c,transparent);color:#fff;font-size:11px}
   body.playing #play .hud:last-child{position:fixed;top:43px;left:0;right:0;z-index:5;padding:0 10px;color:#fff;font-size:11px}
   body.playing #cv{width:100vw;height:100dvh;object-fit:contain;border:0;border-radius:0}
-  body.playing .touchpad{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(94vw,560px);max-width:none;z-index:10;opacity:.94}
-  body.playing .touchpad button{padding:25px 0;font-size:27px}
+  body.playing .touchpad{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:100%;max-width:none;z-index:10;padding:0 18px;pointer-events:none}
+  @media (pointer:coarse){body.playing .touchpad{display:flex;justify-content:space-between;align-items:flex-end}}
 </style>
 </head>
 <body>
@@ -63,10 +73,11 @@
     <div class="grid" id="gameList"></div>
   </section>
   <section id="lobby" class="panel hidden"><h2>房间大厅</h2><div class="row" style="justify-content:space-between"><div class="hint" id="hostInfo"></div><button class="ghost" id="leaveBtn">返回</button></div><div class="players" id="lobbyPlayers"></div><button id="startBtn">开始对局</button><p class="hint" id="lobbyHint"></p></section>
-  <section id="play" class="panel hidden"><div class="hud"><div>第 <b id="roundLabel">1/3</b> 局 · <b id="timeLabel">40</b>s</div><div><b id="gameName"></b> — <span id="gameDesc"></span></div><div id="hostTag"></div><button class="ghost small" id="keyBtn">按键说明</button><button class="ghost small" id="exitBtn">退出</button></div><canvas id="cv" width="960" height="540"></canvas><div class="touchpad" id="touchPad"><button data-code="KeyA">◀</button><button data-code="KeyW">▲</button><button class="act" data-code="Space">动作</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button><button data-code="KeyR">防御</button></div><div class="hud"><div class="scorebar" id="scorebar"></div><div class="hint" id="tip"></div></div></section>
+  <section id="play" class="panel hidden"><div class="hud"><div>第 <b id="roundLabel">1/3</b> 局 · <b id="timeLabel">40</b>s</div><div><b id="gameName"></b> — <span id="gameDesc"></span></div><div id="hostTag"></div><button class="ghost small" id="keyBtn">按键说明</button><button class="ghost small" id="exitBtn">退出</button></div><canvas id="cv" width="960" height="540"></canvas><div class="touchpad" id="touchPad"><div class="dpad"><button class="up" data-code="KeyW">▲</button><button class="left" data-code="KeyA">◀</button><button class="right" data-code="KeyD">▶</button><button class="down" data-code="KeyS">▼</button></div><div class="acts"><button class="shield" data-code="KeyR">盾</button><button class="act" data-code="Space">A</button></div></div><div class="hud"><div class="scorebar" id="scorebar"></div><div class="hint" id="tip"></div></div></section>
   <section id="result" class="panel hidden"><div class="center"><div class="big" id="resultTitle"></div><div id="resultTable"></div><button id="againBtn">再来一局</button></div></section>
 </div>
 <div id="keyOverlay"><div class="box"><button id="keyClose">关闭</button><h3>电脑按键说明</h3><div id="keyTableOverlay"></div></div></div>
+<div id="rotateHint"><div class="phone"></div><div>请把手机横过来</div><div style="font-size:13px;color:#9fb0d8">横屏后左下方向键、右下 A / 盾</div></div>
 <script>
 const $=s=>document.querySelector(s),W=960,H=540,cv=$('#cv'),g=cv.getContext('2d');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -227,7 +238,9 @@ function drawAnti(s,i,vw,vh,color){
  text(Math.floor(q.dist)+'m',12,vh*.5-10,14,'#fff');text('P'+(i+1),12,18,13,color);
  panel(vw-120,10,108,26,6,'#0a1228cc','#6ee7ff',2);text(q.speed+' km/h',vw-66,28,12,'#fff','center');
 }
-function goto(s){screen=s;document.body.classList.toggle('playing',s==='play');['menu','lobby','play','result'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==s))}
+async function lockLandscape(){if(!matchMedia('(pointer:coarse)').matches)return;try{await document.documentElement.requestFullscreen?.();await window.screen.orientation?.lock?.('landscape')}catch(e){}}
+function unlockLandscape(){try{window.screen.orientation?.unlock?.()}catch(e){}}
+function goto(s){screen=s;document.body.classList.toggle('playing',s==='play');['menu','lobby','play','result'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==s));if(s==='play')lockLandscape();else unlockLandscape()}
 $('#gameList').innerHTML=GAMES.map((g,i)=>`<div class="card"><span class="no">${i+1}</span><b><span class="icon">${g.icon}</span>${g.name}</b><div class="hint">${g.desc}</div></div>`).join('');
 $('#gamePick').innerHTML='<option value="">随机抽取</option>'+GAMES.map(g=>`<option value="${g.id}">${g.name}</option>`).join('');
 $('#joinBtn').onclick=()=>{myName=$('#nick').value.trim()||'玩家';targetCount=+$('#pcount').value;forcedGame=$('#gamePick').value;publish({type:'join',name:myName});electHost();goto('lobby');renderLobby()};
