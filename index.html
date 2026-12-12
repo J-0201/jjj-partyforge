@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PartyForge · 4399经典小游戏高保真复刻</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root{--blue:#1878e8;--blue2:#0b56b8;--yellow:#ffd23f;--orange:#ff8c1a;--ink:#182740;--line:#cfe0ff}
   *{box-sizing:border-box}
@@ -68,6 +69,7 @@
 <div class="wrap">
   <section id="menu" class="panel"><h2>开始游戏</h2>
     <div class="row"><label>昵称 <input id="nick" maxlength="10" value="玩家"></label><label>人数 <select id="pcount"><option value="1" selected>1人测试</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>指定游戏 <select id="gamePick"><option value="">随机抽取</option></select></label><button id="joinBtn">进入房间</button></div>
+    <div class="row" style="margin-top:10px"><label>联机房间号 <input id="roomInput" maxlength="6" style="width:110px;text-transform:uppercase"></label><button class="ghost" id="onlineHost">创建联机</button><button class="ghost" id="onlineJoin">加入联机</button><span class="hint" id="onlineStatus">同一浏览器可直接多标签；跨设备请用联机房间</span></div>
     <div class="keys" id="keyHelp"></div><p class="hint">选中小游戏即点名测试（连续3局）。每款均为2D卡通画面，操作与原作对齐。</p><p class="hint"><a href="classic/" style="color:#0b56b8;font-weight:bold">▶ 进入原版经典馆</a>（原版 SWF · 仅供娱乐，请勿商用）</p>
     <details class="keyGuide"><summary>电脑按键说明（点击展开）</summary><div id="keyTable"></div><p class="hint">提示：寿司大乱斗按住左右键移动、松开跳跃；其余游戏短按动作键射击/出拳，长按后松开放炸弹/技能。</p></details>
     <div class="grid" id="gameList"></div>
@@ -85,6 +87,7 @@ const COLORS=['#ff4d5e','#ffd23f','#45d6a0','#6ee7ff','#ff8c1a','#b78cff','#fff'
 const roomCode=new URLSearchParams(location.search).get('room')||'PF2026';$('#roomLabel').textContent=roomCode;
 let myId='p'+Math.random().toString(36).slice(2,9),myName='玩家',isHost=false,peers=new Map(),players=[],mySlot=0,net=null;
 let targetCount=1,forcedGame='',screen='menu',snapshot=null,phase='idle',round=0,totalRounds=3,gs=null,roundTime=0,lastFrame=0,snapTimer=0;
+let peer=null,onlineMode=false,onlineHost=false,hostConn=null,clientConns=[];
 const KEYMAPS=[{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',action:'Space',shield:'KeyR'},{up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',action:'Enter',shield:'ShiftRight'},{up:'KeyI',down:'KeyK',left:'KeyJ',right:'KeyL',action:'KeyU',shield:'KeyO'},{up:'KeyT',down:'KeyG',left:'KeyF',right:'KeyH',action:'KeyV',shield:'KeyY'}];
 const KEYMAPS_SUSHI=[{left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',action:'KeyQ'},{left:'KeyL',right:'KeyR',up:'KeyI',down:'KeyK',action:'KeyP'},{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',action:'Enter'},{left:'KeyB',right:'KeyM',up:'KeyT',down:'KeyG',action:'KeyR'}];
 function keyMapFor(p){return curGame&&curGame().id==='sushi'?KEYMAPS_SUSHI[p.slot%4]:KEYMAPS[p.slot%KEYMAPS.length]}
@@ -93,6 +96,30 @@ function clearEdges(i){i.actionPressed=false;i.actionReleased=false}
 function makePlayer(id,name,slot,isBot){return {id,name,slot,isBot,color:COLORS[slot%COLORS.length],score:0,total:0,input:emptyInput(),botT:rand(.2,1),botHold:0,botDir:'none',x:300,y:300}}
 const myInput=emptyInput();
 $('#keyHelp').innerHTML='<span>寿司大乱斗：P1 A/D，P2 L/R，P3 ←/→，P4 B/M（按住移动，松开跳跃，撞人挥刀）</span><span>其余三款：方向键 + 动作键</span>';
+$('#roomInput').value=(Math.random().toString(36).slice(2,6)||'PF01').toUpperCase();
+function startOnline(asHost){
+  if(!window.Peer){$('#onlineStatus').textContent='联机组件加载失败，请刷新重试';return}
+  myName=$('#nick').value.trim()||'玩家';targetCount=+$('#pcount').value;forcedGame=$('#gamePick').value;
+  const code=($('#roomInput').value||'').trim().toUpperCase()||'PF01';
+  onlineMode=true;onlineHost=!!asHost;
+  if(peer){try{peer.destroy()}catch(e){}}
+  peer=new Peer(asHost?('pf-'+code):undefined,{debug:1});
+  peer.on('open',()=>{
+    if(asHost){
+      $('#onlineStatus').textContent='联机房间 '+code+' 已创建，把房间号发给朋友';
+      electHost();goto('lobby');renderLobby();
+    }else{
+      $('#onlineStatus').textContent='正在连接房间 '+code+'…';
+      hostConn=peer.connect('pf-'+code,{reliable:true});
+      hostConn.on('open',()=>{hostConn.on('data',handleMsg);publish({type:'join',name:myName});$('#onlineStatus').textContent='已连接房间 '+code;goto('lobby');renderLobby()});
+      hostConn.on('error',()=>{$('#onlineStatus').textContent='连接失败，检查房间号'});
+    }
+  });
+  if(asHost)peer.on('connection',conn=>{clientConns.push(conn);conn.on('data',handleMsg);conn.on('open',()=>{publish({type:'ping',name:myName})});conn.on('close',()=>{clientConns=clientConns.filter(c=>c!==conn)})});
+  peer.on('error',err=>{$('#onlineStatus').textContent='联机错误：'+(err.type==='peer-unavailable'?'房间不存在':err.type);if(err.type==='unavailable-id')$('#onlineStatus').textContent='房间号已被占用，换一个'});
+}
+$('#onlineHost').onclick=()=>startOnline(true);
+$('#onlineJoin').onclick=()=>startOnline(false);
 const KEY_GUIDE_HTML=`<table><tr><th>游戏</th><th>玩家1</th><th>玩家2</th><th>玩家3</th><th>玩家4</th></tr>
 <tr><td>寿司大乱斗</td><td>A / D</td><td>L / R</td><td>← / →</td><td>B / M</td></tr>
 <tr><td>混乱大枪战</td><td>WASD 移动/跳，空格射击，长按空格松开扔炸弹</td><td>方向键移动/跳，Enter 射击，长按松开扔炸弹</td><td>IJKL 移动/跳，U 射击，长按松开扔炸弹</td><td>TFGH 移动/跳，V 射击，长按松开扔炸弹</td></tr>
@@ -102,10 +129,10 @@ $('#keyTable').innerHTML=KEY_GUIDE_HTML;$('#keyTableOverlay').innerHTML=KEY_GUID
 $('#keyBtn').onclick=()=>$('#keyOverlay').classList.add('show');
 $('#keyClose').onclick=()=>$('#keyOverlay').classList.remove('show');
 window.addEventListener('keydown',e=>{if(e.code==='Backquote'){$('#keyOverlay').classList.toggle('show')}});
-function publish(m){m.from=myId;if('BroadcastChannel' in window){if(!net)net=new BroadcastChannel('partyforge-'+roomCode);net.postMessage(m)}else localStorage.setItem('pf-'+roomCode,JSON.stringify({...m,t:Date.now()}))}
+function publish(m){m.from=myId;if('BroadcastChannel' in window){if(!net)net=new BroadcastChannel('partyforge-'+roomCode);net.postMessage(m)}else localStorage.setItem('pf-'+roomCode,JSON.stringify({...m,t:Date.now()}));if(onlineMode){if(onlineHost){clientConns.forEach(c=>{try{if(c.open)c.send(m)}catch(e){}})}else if(hostConn&&hostConn.open){try{hostConn.send(m)}catch(e){}}}}
 if('BroadcastChannel' in window){net=new BroadcastChannel('partyforge-'+roomCode);net.onmessage=e=>handleMsg(e.data)}else window.addEventListener('storage',e=>{if(e.key==='pf-'+roomCode&&e.newValue)try{handleMsg(JSON.parse(e.newValue))}catch(err){}});
 function handleMsg(m){if(!m||m.from===myId)return;if(m.type==='ping'){peers.set(m.from,{id:m.from,name:m.name,last:Date.now()});return}if(m.type==='join'){peers.set(m.from,{id:m.from,name:m.name,last:Date.now()});publish({type:'ping',name:myName});if(isHost)renderLobby();return}if(m.type==='start'){targetCount=m.count;forcedGame=m.forced||'';goto('lobby');renderLobby();return}if(m.type==='input'){const p=players.find(p=>p.id===m.from);if(p)Object.assign(p.input,m.input);return}if(m.type==='snapshot'){snapshot=m;const i=m.players?m.players.findIndex(p=>p.id===myId):-1;if(i>=0)mySlot=i;if(screen!=='play'&&m.phase!=='result')goto('play');if(m.phase==='result'){showResult(m);return}draw();return}}
-function electHost(){const ids=[myId,...peers.keys()].sort();isHost=ids[0]===myId;$('#hostTag').textContent=isHost?'房主':'已连接';$('#hostInfo').textContent=isHost?'你是房主':'等待房主开始'}
+function electHost(){if(onlineMode){isHost=onlineHost;$('#hostTag').textContent=isHost?'联机房主':'联机玩家';$('#hostInfo').textContent=isHost?'你是联机房主':'已加入联机房间';return}const ids=[myId,...peers.keys()].sort();isHost=ids[0]===myId;$('#hostTag').textContent=isHost?'房主':'已连接';$('#hostInfo').textContent=isHost?'你是房主':'等待房主开始'}
 setInterval(()=>{const n=Date.now();let ch=false;for(const [id,p] of peers)if(n-p.last>6000){peers.delete(id);ch=true}if(ch)electHost();publish({type:'ping',name:myName})},1000);
 const keyState={};function keyOf(p,a){return keyMapFor(p)[a]}
 function edge(code,down){if(screen!=='play'&&screen!=='lobby')return;const m=keyMapFor({slot:mySlot});if(m.action===code){if(down){myInput.actionPressed=true;myInput.actionDown=true}else{myInput.actionDown=false;myInput.actionReleased=true}}players.forEach(p=>{if(!p.isBot&&keyOf(p,'action')===code){if(down){p.input.actionPressed=true;p.input.actionDown=true}else{p.input.actionDown=false;p.input.actionReleased=true}}})}
