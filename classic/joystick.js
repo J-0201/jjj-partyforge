@@ -37,7 +37,16 @@
   const rotate=document.createElement('div');rotate.id='classicRotate';
   rotate.innerHTML='<div class="ph"></div><div>请把手机横过来</div><div style="font-size:12px;color:#9fb0d8">横屏后使用左下摇杆</div><button>一键横屏 / 全屏</button>';
   document.body.appendChild(rotate);
-  function lockScreen(){document.documentElement.requestFullscreen?.().then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{});}
+  async function lockScreen(){
+    try{
+      if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();
+      if(window.screen.orientation?.lock)await window.screen.orientation.lock('landscape');
+      rotate.classList.remove('on');return true;
+    }catch(e){
+      if(isMobile()&&matchMedia('(orientation:portrait)').matches)rotate.classList.add('on');
+      return false;
+    }
+  }
   rotate.querySelector('button').onclick=lockScreen;
   rotate.addEventListener('pointerdown',lockScreen);
   document.addEventListener('pointerdown',()=>{if(isMobile())lockScreen()},{once:true});
@@ -45,8 +54,8 @@
   function apply(){
     const on=isMobile();wrap.classList.toggle('on',on);toggle.textContent=on?'手机模式':'电脑模式';
     document.body.classList.toggle('classic-mobile',on);
-    rotate.classList.toggle('on',on && matchMedia('(orientation:portrait)').matches);
-    if(!on){rotate.classList.remove('on');try{window.screen.orientation?.unlock?.()}catch(e){}}
+    if(on){lockScreen()}
+    else{rotate.classList.remove('on');try{window.screen.orientation?.unlock?.()}catch(e){}}
   }
   window.addEventListener('orientationchange',()=>rotate.classList.toggle('on',isMobile()&&matchMedia('(orientation:portrait)').matches));
   function send(code,down){const e=new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true,cancelable:true});window.dispatchEvent(e);document.dispatchEvent(e)}
