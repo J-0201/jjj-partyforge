@@ -41,8 +41,15 @@
   async function lockScreen(auto){
     if(!auto){rotateDismissed=true;rotate.classList.remove('on')}
     try{
-      if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();
-      if(window.screen.orientation?.lock)await window.screen.orientation.lock('landscape');
+      if(!document.fullscreenElement){
+        const req=document.documentElement.requestFullscreen;
+        if(!req)throw new Error('fullscreen unsupported');
+        await req.call(document.documentElement);
+      }
+      if(!window.screen.orientation?.lock)throw new Error('orientation lock unsupported');
+      await window.screen.orientation.lock('landscape');
+      await new Promise(r=>setTimeout(r,350));
+      if(matchMedia('(orientation:portrait)').matches)throw new Error('still portrait');
       rotate.classList.remove('on');return true;
     }catch(e){
       if(auto&&!rotateDismissed&&isMobile()&&matchMedia('(orientation:portrait)').matches)rotate.classList.add('on');
@@ -56,7 +63,10 @@
   function apply(){
     const on=isMobile();wrap.classList.toggle('on',on);toggle.textContent=on?'手机模式':'电脑模式';
     document.body.classList.toggle('classic-mobile',on);
-    if(on){lockScreen(true)}
+    if(on){
+      lockScreen(true);
+      setTimeout(()=>{if(!rotateDismissed&&!document.fullscreenElement&&matchMedia('(orientation:portrait)').matches)rotate.classList.add('on')},900);
+    }
     else{rotate.classList.remove('on');try{window.screen.orientation?.unlock?.()}catch(e){}}
   }
   window.addEventListener('orientationchange',()=>{const show=isMobile()&&!rotateDismissed&&matchMedia('(orientation:portrait)').matches;rotate.classList.toggle('on',show)});
