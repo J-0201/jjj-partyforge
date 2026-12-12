@@ -55,6 +55,7 @@
   <section id="result" class="panel hidden"><div class="center"><div class="big" id="resultTitle"></div><div id="resultTable"></div><button id="againBtn">再来一局</button></div></section>
 </div>
 <script>
+window.onerror=(m,s,l,c)=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:9999;top:60px;left:10px;background:#ff0000;color:#fff;font:12px monospace;padding:8px;max-width:90vw';d.textContent='ERR: '+m+' @'+l+':'+c;document.body.appendChild(d)};
 const $=s=>document.querySelector(s),W=960,H=540,cv=$('#cv'),g=cv.getContext('2d');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const COLORS=['#ff4d5e','#ffd23f','#45d6a0','#6ee7ff','#ff8c1a','#b78cff','#fff','#88ff9f'];
