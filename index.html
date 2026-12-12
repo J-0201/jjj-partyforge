@@ -86,10 +86,13 @@
       <label>赛制
         <select id="mode"><option value="quick">快速混战（5局）</option><option value="survival">生存淘汰</option></select>
       </label>
+      <label>指定小游戏
+        <select id="gamePick"><option value="">随机抽取</option></select>
+      </label>
       <button id="joinBtn">加入房间 / 准备</button>
     </div>
     <div class="keys" id="keyHelp"></div>
-    <p class="hint">空位由 AI 补位。所有小游戏均为 2D 轻画面，规则 5 秒上手。按 <kbd>并排打开多个标签页</kbd> 可模拟跨设备联机。</p>
+    <p class="hint">选中某个小游戏即进入"自选模式"：连玩 3 局指定游戏，方便点名测试；默认"随机抽取"为混合赛制。空位由 AI 补位，多标签页可模拟联机。</p>
     <div class="grid" id="gameList"></div>
   </section>
 
@@ -141,7 +144,7 @@ $('#roomLabel').textContent=roomCode;
 let myId='p'+Math.random().toString(36).slice(2,9);
 let myName=$('#nick').value||'玩家';
 let isHost=false, peers=new Map(), players=[], mySlot=0;
-let net=null, targetCount=4, mode='quick', totalRounds=5;
+let net=null, targetCount=4, mode='quick', totalRounds=5, forcedGame='';
 let screen='menu', snapshot=null, lastPing=0;
 
 const KEYMAPS=[
@@ -179,7 +182,7 @@ function handleMsg(m){
   if(!m||m.from===myId)return;
   if(m.type==='ping'){peers.set(m.from,{id:m.from,name:m.name,last:Date.now()});return}
   if(m.type==='join'){peers.set(m.from,{id:m.from,name:m.name,last:Date.now()});publish({type:'ping',name:myName});if(isHost)renderLobby();return}
-  if(m.type==='start'){targetCount=m.count;mode=m.mode;totalRounds=m.mode==='survival'?8:5;goto('lobby');renderLobby();return}
+  if(m.type==='start'){targetCount=m.count;mode=m.mode;forcedGame=m.forced||'';totalRounds=forcedGame?3:(m.mode==='survival'?8:5);goto('lobby');renderLobby();return}
   if(m.type==='input'){
     const p=players.find(p=>p.id===m.from);
     if(p){Object.assign(p.input,m.input)}
@@ -663,6 +666,7 @@ const GAMES=[
 ];
 
 $('#gameList').innerHTML=GAMES.map((gm,i)=>`<div class="card"><b>${i+1}. ${gm.name}</b><div class="hint">${gm.desc}</div><div class="hint">时长 ${gm.duration}s</div></div>`).join('');
+$('#gamePick').innerHTML='<option value="">随机抽取</option>'+GAMES.map(gm=>`<option value="${gm.id}">${gm.name}</option>`).join('');
 
 /* ============================ 流程控制 ============================ */
 function goto(s){
@@ -674,6 +678,7 @@ $('#joinBtn').onclick=()=>{
   myName=$('#nick').value.trim()||'玩家';
   targetCount=+$('#pcount').value;
   mode=$('#mode').value;
+  forcedGame=$('#gamePick').value;
   publish({type:'join',name:myName});
   electHost();
   goto('lobby');
@@ -682,7 +687,7 @@ $('#joinBtn').onclick=()=>{
 $('#leaveBtn').onclick=()=>{peers.clear();goto('menu')};
 $('#startBtn').onclick=()=>{
   if(!isHost){$('#lobbyHint').textContent='只有房主可以开始';return}
-  publish({type:'start',count:targetCount,mode});
+  publish({type:'start',count:targetCount,mode,forced:forcedGame});
   startMatch();
 };
 $('#againBtn').onclick=()=>{goto('lobby');renderLobby()};
@@ -693,11 +698,13 @@ function renderLobby(){
   $('#lobbyPlayers').innerHTML=list.map((p,i)=>`<span class="chip" style="color:${COLORS[i%COLORS.length]}">${COLORS[i%COLORS.length]}● ${p.name||p.id.slice(0,5)}${p.id===myId?'（你）':''}</span>`).join('')+
     Array.from({length:Math.max(0,targetCount-list.length)},(_,i)=>`<span class="chip" style="color:#667">AI 补位 ${i+1}</span>`).join('');
   $('#startBtn').classList.toggle('hidden',!isHost);
+  const picked=forcedGame?GAMES.find(g=>g.id===forcedGame):null;
+  $('#lobbyHint').textContent=picked?`自选模式：只玩《${picked.name}》，共 3 局`:'等待房主开始…';
 }
 
 let round=0,gs=null,roundTime=0,phase='idle',lastFrame=0,snapTimer=0;
 function startMatch(){
-  round=0;totalRounds=mode==='survival'?8:5;
+  round=0;totalRounds=forcedGame?3:(mode==='survival'?8:5);
   const humans=[{id:myId,name:myName,isBot:false},...[...peers.values()].slice(0,targetCount-1).map(p=>({id:p.id,name:p.name||'玩家',isBot:false}))];
   players=humans.map((p,i)=>makePlayer(p.id,p.name,i,false));
   while(players.length<targetCount)players.push(makePlayer('bot'+Math.random().toString(36).slice(2,6),'AI'+players.length,players.length,true));
@@ -705,7 +712,8 @@ function startMatch(){
   goto('play');beginRound();
 }
 function beginRound(){
-  const gm=GAMES[Math.floor(Math.random()*GAMES.length)];
+  const picked=forcedGame?GAMES.find(g=>g.id===forcedGame):null;
+  const gm=picked||GAMES[Math.floor(Math.random()*GAMES.length)];
   gs=gm.init(players);
   gs.__gameId=gm.id;
   players.forEach(p=>{p.score=0;p.alive=true;clearEdges(p.input)});
