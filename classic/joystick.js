@@ -15,7 +15,7 @@
     .cacts button:active{background:#ffd23f;color:#5b3a00;transform:translateY(3px);box-shadow:0 2px 0 #c47b00}
     .cacts .primary{width:96px;height:96px;background:linear-gradient(180deg,#ffd23f,#f2a900);border-color:#c47b00;color:#5b3a00;font-size:22px}
     #ctrlToggle{position:fixed;right:12px;top:12px;z-index:40;background:#0009;color:#fff;border:2px solid #ffd23f;border-radius:8px;padding:7px 12px;font:bold 12px "Microsoft YaHei",sans-serif}
-    #classicRotate{position:fixed;inset:0;z-index:80;background:#071022f2;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;font:16px "Microsoft YaHei",sans-serif}
+    #classicRotate{position:fixed;inset:0;z-index:80;background:#071022;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;font:16px "Microsoft YaHei",sans-serif}
     #classicRotate.on{display:flex}
     #classicRotate .ph{width:64px;height:112px;border:4px solid #ffd23f;border-radius:14px;animation:crot 1.8s ease-in-out infinite}
     #classicRotate button{background:linear-gradient(180deg,#ffd23f,#f2a900);color:#5b3a00;border:2px solid #c47b00;border-radius:8px;padding:10px 18px;font:bold 15px "Microsoft YaHei",sans-serif}
@@ -39,6 +39,7 @@
   document.body.appendChild(rotate);
   function lockScreen(){document.documentElement.requestFullscreen?.().then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{});}
   rotate.querySelector('button').onclick=lockScreen;
+  rotate.addEventListener('pointerdown',lockScreen);
   document.addEventListener('pointerdown',()=>{if(isMobile())lockScreen()},{once:true});
   function isMobile(){return mode==='mobile'||(mode==='auto'&&matchMedia('(pointer:coarse)').matches)}
   function apply(){
