@@ -37,27 +37,29 @@
   const rotate=document.createElement('div');rotate.id='classicRotate';
   rotate.innerHTML='<div class="ph"></div><div>请把手机横过来</div><div style="font-size:12px;color:#9fb0d8">横屏后使用左下摇杆</div><button>一键横屏 / 全屏</button>';
   document.body.appendChild(rotate);
-  async function lockScreen(){
+  let rotateDismissed=false;
+  async function lockScreen(auto){
+    if(!auto){rotateDismissed=true;rotate.classList.remove('on')}
     try{
       if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();
       if(window.screen.orientation?.lock)await window.screen.orientation.lock('landscape');
       rotate.classList.remove('on');return true;
     }catch(e){
-      if(isMobile()&&matchMedia('(orientation:portrait)').matches)rotate.classList.add('on');
+      if(auto&&!rotateDismissed&&isMobile()&&matchMedia('(orientation:portrait)').matches)rotate.classList.add('on');
       return false;
     }
   }
-  rotate.querySelector('button').onclick=lockScreen;
-  rotate.addEventListener('pointerdown',lockScreen);
-  document.addEventListener('pointerdown',()=>{if(isMobile())lockScreen()},{once:true});
+  rotate.querySelector('button').onclick=()=>lockScreen(false);
+  rotate.addEventListener('pointerdown',()=>lockScreen(false));
+  document.addEventListener('pointerdown',()=>{if(isMobile())lockScreen(false)},{once:true});
   function isMobile(){return mode==='mobile'||(mode==='auto'&&matchMedia('(pointer:coarse)').matches)}
   function apply(){
     const on=isMobile();wrap.classList.toggle('on',on);toggle.textContent=on?'手机模式':'电脑模式';
     document.body.classList.toggle('classic-mobile',on);
-    if(on){lockScreen()}
+    if(on){lockScreen(true)}
     else{rotate.classList.remove('on');try{window.screen.orientation?.unlock?.()}catch(e){}}
   }
-  window.addEventListener('orientationchange',()=>rotate.classList.toggle('on',isMobile()&&matchMedia('(orientation:portrait)').matches));
+  window.addEventListener('orientationchange',()=>{const show=isMobile()&&!rotateDismissed&&matchMedia('(orientation:portrait)').matches;rotate.classList.toggle('on',show)});
   function send(code,down){const e=new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true,cancelable:true});window.dispatchEvent(e);document.dispatchEvent(e)}
   const held=new Set();
   function set(code,down){if(down){if(!held.has(code)){held.add(code);send(code,true)}}else if(held.has(code)){held.delete(code);send(code,false)}}
