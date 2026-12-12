@@ -53,6 +53,7 @@
   body.mobile-mode .touchpad{display:flex;justify-content:space-between;align-items:flex-end}
   body.pc-mode .touchpad{display:none!important}
   #rotateHint{display:none;position:fixed;inset:0;z-index:50;background:#071022;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;font-size:18px}
+  #rotateHint.dismissed{display:none!important}
   #rotateHint .phone{width:70px;height:120px;border:4px solid #ffd23f;border-radius:14px;transform:rotate(0deg);animation:rot 1.8s ease-in-out infinite}
   #rotateHint button{margin-top:6px;font-size:15px;padding:10px 18px}
   @keyframes rot{50%{transform:rotate(90deg)}}
@@ -113,8 +114,9 @@ function updateMobilePad(gameId){
   if(act){act.style.display=gameId==='antigrav'?'none':'';act.textContent=gameId==='chaosgun'?'射/炸':gameId==='stickfight'?'拳/技':'A'}
   if(jump)jump.style.display=gameId==='antigrav'?'':'none';
 }
-$('#rotateBtn').onclick=()=>lockLandscape();
-$('#rotateHint').onclick=()=>lockLandscape();
+function dismissRotate(){const r=$('#rotateHint');if(r)r.classList.add('dismissed')}
+$('#rotateBtn').onclick=()=>{dismissRotate();lockLandscape()};
+$('#rotateHint').onclick=()=>{dismissRotate();lockLandscape()};
 document.addEventListener('pointerdown',()=>{if(screen==='play'&&isMobileCtrl())lockLandscape()},{once:true});
 const joyKeys=new Set();
 function joyCodes(){const m=keyMapFor({slot:0});return [m.left,m.right,m.up,m.down]}
