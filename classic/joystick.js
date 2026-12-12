@@ -20,7 +20,8 @@
     #classicRotate .ph{width:64px;height:112px;border:4px solid #ffd23f;border-radius:14px;animation:crot 1.8s ease-in-out infinite}
     #classicRotate button{background:linear-gradient(180deg,#ffd23f,#f2a900);color:#5b3a00;border:2px solid #c47b00;border-radius:8px;padding:10px 18px;font:bold 15px "Microsoft YaHei",sans-serif}
     @keyframes crot{50%{transform:rotate(90deg)}}
-    @media (orientation:portrait){body.classic-mobile #classicRotate.on{display:flex}}
+    @media (orientation:portrait) and (pointer:coarse){body.classic-mobile:not(.rotate-dismissed) #classicRotate{display:flex!important}}
+    body.classic-mobile.rotate-dismissed #classicRotate{display:none!important}
   `;
   document.head.appendChild(style);
   const wrap=document.createElement('div');
@@ -39,7 +40,7 @@
   document.body.appendChild(rotate);
   let rotateDismissed=false;
   async function lockScreen(auto){
-    if(!auto){rotateDismissed=true;rotate.classList.remove('on')}
+    if(!auto){rotateDismissed=true;rotate.classList.remove('on');document.body.classList.add('rotate-dismissed')}
     try{
       if(!document.fullscreenElement){
         const req=document.documentElement.requestFullscreen;
