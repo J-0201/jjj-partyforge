@@ -95,7 +95,7 @@ function emptyInput(){return {left:false,right:false,up:false,down:false,actionD
 function clearEdges(i){i.actionPressed=false;i.actionReleased=false}
 function makePlayer(id,name,slot,isBot){return {id,name,slot,isBot,color:COLORS[slot%COLORS.length],score:0,total:0,input:emptyInput(),botT:rand(.2,1),botHold:0,botDir:'none',x:300,y:300}}
 const myInput=emptyInput();
-$('#keyHelp').innerHTML='<span>寿司大乱斗：P1 A/D，P2 L/R，P3 ←/→，P4 B/M（按住移动，松开跳跃，撞人挥刀）</span><span>其余三款：方向键 + 动作键</span>';
+$('#keyHelp').innerHTML='<span>大枪战：WASD 移动/跳，空格射击，长按松开炸弹</span><span>疯狂小人：WASD 移动，空格出拳/技能，R 防御</span><span>反重力：←/→ 控速，↑ 跳跃</span>';
 $('#roomInput').value=(Math.random().toString(36).slice(2,6)||'PF01').toUpperCase();
 function startOnline(asHost){
   if(!window.Peer){$('#onlineStatus').textContent='联机组件加载失败，请刷新重试';return}
@@ -121,7 +121,6 @@ function startOnline(asHost){
 $('#onlineHost').onclick=()=>startOnline(true);
 $('#onlineJoin').onclick=()=>startOnline(false);
 const KEY_GUIDE_HTML=`<table><tr><th>游戏</th><th>玩家1</th><th>玩家2</th><th>玩家3</th><th>玩家4</th></tr>
-<tr><td>寿司大乱斗</td><td>A / D</td><td>L / R</td><td>← / →</td><td>B / M</td></tr>
 <tr><td>混乱大枪战</td><td>WASD 移动/跳，空格射击，长按空格松开扔炸弹</td><td>方向键移动/跳，Enter 射击，长按松开扔炸弹</td><td>IJKL 移动/跳，U 射击，长按松开扔炸弹</td><td>TFGH 移动/跳，V 射击，长按松开扔炸弹</td></tr>
 <tr><td>疯狂小人战斗</td><td>WASD 移动，空格短按出拳/长按松开技能，R 防御</td><td>方向键移动，Enter 出拳/技能，右Shift 防御</td><td>IJKL 移动，U 出拳/技能，O 防御</td><td>TFGH 移动，V 出拳/技能，Y 防御</td></tr>
 <tr><td>反重力</td><td>← / → 控速，↑ 跳跃</td><td>A / D 控速，W 跳跃</td><td>J / L 控速，I 跳跃</td><td>F / H 控速，T 跳跃</td></tr></table>`;
