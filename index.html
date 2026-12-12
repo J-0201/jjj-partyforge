@@ -43,19 +43,18 @@
   #keyOverlay button{float:right}
   table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left}th{color:var(--blue2)}
   .touchpad{display:none;user-select:none;-webkit-user-select:none}
-  .touchpad .dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:4px;pointer-events:auto}
-  .touchpad .dpad button,.touchpad .acts button{background:#eaf2ffdd;color:#123f7a;border:3px solid #7fa9dd;border-radius:16px;font-size:22px;font-weight:bold;box-shadow:0 5px 0 #4d7cb5;touch-action:none;padding:0}
-  .touchpad .dpad button:active,.touchpad .acts button:active{background:var(--yellow);color:#5b3a00;transform:translateY(3px);box-shadow:0 2px 0 #c47b00}
-  .touchpad .dpad .up{grid-area:1/2}.touchpad .dpad .left{grid-area:2/1}.touchpad .dpad .right{grid-area:2/3}.touchpad .dpad .down{grid-area:3/2}
-  .touchpad .acts{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
-  .touchpad .acts button{width:78px;height:78px;border-radius:50%;font-size:17px}
-  .touchpad .acts .act{background:linear-gradient(180deg,#ffd23f,#f2a900);border-color:#c47b00;color:#5b3a00;width:92px;height:92px;font-size:24px}
-  .touchpad .acts .shield{background:#dbe8ffdd;color:#123f7a;font-size:16px}
-  @media (pointer:coarse){.touchpad{display:flex}}
+  .touchpad .stick{position:relative;width:152px;height:152px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff33,#0a1430aa);border:3px solid #ffffff99;box-shadow:inset 0 0 24px #0008,0 6px 0 #0a1430;pointer-events:auto;touch-action:none}
+  .touchpad .stick .knob{position:absolute;left:50%;top:50%;width:70px;height:70px;border-radius:50%;background:linear-gradient(180deg,#ffd23f,#f2a900);border:3px solid #c47b00;transform:translate(-50%,-50%);box-shadow:0 5px 0 #8a5a00;pointer-events:none}
+  .touchpad .acts{display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
+  .touchpad .acts button{background:#eaf2ffdd;color:#123f7a;border:3px solid #7fa9dd;border-radius:50%;font-weight:bold;box-shadow:0 5px 0 #4d7cb5;touch-action:none;padding:0;width:78px;height:78px;font-size:16px}
+  .touchpad .acts button:active{background:var(--yellow);color:#5b3a00;transform:translateY(3px);box-shadow:0 2px 0 #c47b00}
+  .touchpad .acts .act{background:linear-gradient(180deg,#ffd23f,#f2a900);border-color:#c47b00;color:#5b3a00;width:96px;height:96px;font-size:24px}
+  body.mobile-mode .touchpad{display:flex;justify-content:space-between;align-items:flex-end}
+  body.pc-mode .touchpad{display:none!important}
   #rotateHint{display:none;position:fixed;inset:0;z-index:50;background:#071022f2;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;font-size:18px}
   #rotateHint .phone{width:70px;height:120px;border:4px solid #ffd23f;border-radius:14px;transform:rotate(0deg);animation:rot 1.8s ease-in-out infinite}
   @keyframes rot{50%{transform:rotate(90deg)}}
-  @media (orientation:portrait) and (pointer:coarse){body.playing #rotateHint{display:flex}}
+  @media (orientation:portrait){body.playing.mobile-mode #rotateHint{display:flex}}
   body.playing header{display:none}body.playing .wrap{padding:0;max-width:none}body.playing #play.panel{padding:0;border:0;border-radius:0;box-shadow:none;margin:0;background:#070b18;min-height:100dvh}
   body.playing #play .hud:first-child{position:fixed;top:0;left:0;right:0;z-index:5;padding:7px 10px;background:linear-gradient(#000c,transparent);color:#fff;font-size:11px}
   body.playing #play .hud:last-child{position:fixed;top:43px;left:0;right:0;z-index:5;padding:0 10px;color:#fff;font-size:11px}
@@ -68,14 +67,14 @@
 <header><div><h1>PARTYFORGE <span>4399 CLASSICS</span></h1><div class="sub">四款经典小游戏高保真复刻 · 2D卡通渲染 · 1–8人测试</div></div><div class="headHint">房间：<b id="roomLabel"></b>　多标签页模拟联机</div></header>
 <div class="wrap">
   <section id="menu" class="panel"><h2>开始游戏</h2>
-    <div class="row"><label>昵称 <input id="nick" maxlength="10" value="玩家"></label><label>人数 <select id="pcount"><option value="1" selected>1人测试</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>指定游戏 <select id="gamePick"><option value="">随机抽取</option></select></label><button id="joinBtn">进入房间</button></div>
+    <div class="row"><label>昵称 <input id="nick" maxlength="10" value="玩家"></label><label>人数 <select id="pcount"><option value="1" selected>1人测试</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>操作模式 <select id="ctrlMode"><option value="auto">自动</option><option value="mobile">手机模式</option><option value="pc">电脑模式</option></select></label><label>指定游戏 <select id="gamePick"><option value="">随机抽取</option></select></label><button id="joinBtn">进入房间</button></div>
     <div class="row" style="margin-top:10px"><label>联机房间号 <input id="roomInput" maxlength="6" style="width:110px;text-transform:uppercase"></label><button class="ghost" id="onlineHost">创建联机</button><button class="ghost" id="onlineJoin">加入联机</button><span class="hint" id="onlineStatus">同一浏览器可直接多标签；跨设备请用联机房间</span></div>
     <div class="keys" id="keyHelp"></div><p class="hint">选中小游戏即点名测试（连续3局）。每款均为2D卡通画面，操作与原作对齐。</p><p class="hint"><a href="classic/" style="color:#0b56b8;font-weight:bold">▶ 进入原版经典馆</a>（原版 SWF · 仅供娱乐，请勿商用）</p>
     <details class="keyGuide"><summary>电脑按键说明（点击展开）</summary><div id="keyTable"></div><p class="hint">提示：短按动作键射击/出拳，长按后松开放炸弹/技能；防御键见表格。</p></details>
     <div class="grid" id="gameList"></div>
   </section>
   <section id="lobby" class="panel hidden"><h2>房间大厅</h2><div class="row" style="justify-content:space-between"><div class="hint" id="hostInfo"></div><button class="ghost" id="leaveBtn">返回</button></div><div class="players" id="lobbyPlayers"></div><button id="startBtn">开始对局</button><p class="hint" id="lobbyHint"></p></section>
-  <section id="play" class="panel hidden"><div class="hud"><div>第 <b id="roundLabel">1/3</b> 局 · <b id="timeLabel">40</b>s</div><div><b id="gameName"></b> — <span id="gameDesc"></span></div><div id="hostTag"></div><button class="ghost small" id="keyBtn">按键说明</button><button class="ghost small" id="exitBtn">退出</button></div><canvas id="cv" width="960" height="540"></canvas><div class="touchpad" id="touchPad"><div class="dpad"><button class="up" data-code="KeyW">▲</button><button class="left" data-code="KeyA">◀</button><button class="right" data-code="KeyD">▶</button><button class="down" data-code="KeyS">▼</button></div><div class="acts"><button class="shield" data-code="KeyR">盾</button><button class="act" data-code="Space">A</button></div></div><div class="hud"><div class="scorebar" id="scorebar"></div><div class="hint" id="tip"></div></div></section>
+  <section id="play" class="panel hidden"><div class="hud"><div>第 <b id="roundLabel">1/3</b> 局 · <b id="timeLabel">40</b>s</div><div><b id="gameName"></b> — <span id="gameDesc"></span></div><div id="hostTag"></div><button class="ghost small" id="modeBtn">手机/电脑</button><button class="ghost small" id="keyBtn">按键说明</button><button class="ghost small" id="exitBtn">退出</button></div><canvas id="cv" width="960" height="540"></canvas><div class="touchpad" id="touchPad"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="acts"><button class="shield" data-code="KeyR">盾</button><button class="act" data-code="Space">A</button></div></div><div class="hud"><div class="scorebar" id="scorebar"></div><div class="hint" id="tip"></div></div></section>
   <section id="result" class="panel hidden"><div class="center"><div class="big" id="resultTitle"></div><div id="resultTable"></div><button id="againBtn">再来一局</button></div></section>
 </div>
 <div id="keyOverlay"><div class="box"><button id="keyClose">关闭</button><h3>电脑按键说明</h3><div id="keyTableOverlay"></div></div></div>
@@ -88,6 +87,7 @@ const roomCode=new URLSearchParams(location.search).get('room')||'PF2026';$('#ro
 let myId='p'+Math.random().toString(36).slice(2,9),myName='玩家',isHost=false,peers=new Map(),players=[],mySlot=0,net=null;
 let targetCount=1,forcedGame='',screen='menu',snapshot=null,phase='idle',round=0,totalRounds=3,gs=null,roundTime=0,lastFrame=0,snapTimer=0;
 let peer=null,onlineMode=false,onlineHost=false,hostConn=null,clientConns=[];
+let ctrlMode=localStorage.getItem('pf-ctrl')||'auto';
 const KEYMAPS=[{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',action:'Space',shield:'KeyR'},{up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',action:'Enter',shield:'ShiftRight'},{up:'KeyI',down:'KeyK',left:'KeyJ',right:'KeyL',action:'KeyU',shield:'KeyO'},{up:'KeyT',down:'KeyG',left:'KeyF',right:'KeyH',action:'KeyV',shield:'KeyY'}];
 const KEYMAPS_SUSHI=[{left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',action:'KeyQ'},{left:'KeyL',right:'KeyR',up:'KeyI',down:'KeyK',action:'KeyP'},{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',action:'Enter'},{left:'KeyB',right:'KeyM',up:'KeyT',down:'KeyG',action:'KeyR'}];
 function keyMapFor(p){return curGame&&curGame().id==='sushi'?KEYMAPS_SUSHI[p.slot%4]:KEYMAPS[p.slot%KEYMAPS.length]}
@@ -97,6 +97,40 @@ function makePlayer(id,name,slot,isBot){return {id,name,slot,isBot,color:COLORS[
 const myInput=emptyInput();
 $('#keyHelp').innerHTML='<span>大枪战：WASD 移动/跳，空格射击，长按松开炸弹</span><span>疯狂小人：WASD 移动，空格出拳/技能，R 防御</span><span>反重力：←/→ 控速，↑ 跳跃</span>';
 $('#roomInput').value=(Math.random().toString(36).slice(2,6)||'PF01').toUpperCase();
+function isMobileCtrl(){return ctrlMode==='mobile'||(ctrlMode==='auto'&&matchMedia('(pointer:coarse)').matches)}
+function applyCtrlMode(m){
+  ctrlMode=m||'auto';localStorage.setItem('pf-ctrl',ctrlMode);
+  document.body.classList.toggle('mobile-mode',isMobileCtrl());
+  document.body.classList.toggle('pc-mode',!isMobileCtrl());
+  const sel=$('#ctrlMode');if(sel)sel.value=ctrlMode;
+  if(screen==='play'){if(isMobileCtrl())lockLandscape();else unlockLandscape()}
+}
+const joyKeys=new Set();
+function joyCodes(){const m=keyMapFor({slot:0});return [m.left,m.right,m.up,m.down]}
+function updateJoy(dx,dy){
+  const codes=joyCodes();const want=new Set();
+  if(dx<-16)want.add(codes[0]);if(dx>16)want.add(codes[1]);if(dy<-16)want.add(codes[2]);if(dy>16)want.add(codes[3]);
+  codes.forEach(c=>{if(want.has(c)){if(!joyKeys.has(c)){joyKeys.add(c);setVirtualKey(c,true)}}else if(joyKeys.has(c)){joyKeys.delete(c);setVirtualKey(c,false)}});
+}
+function releaseJoy(){joyCodes().forEach(c=>{if(joyKeys.has(c)){joyKeys.delete(c);setVirtualKey(c,false)}});const k=$('#knob');if(k)k.style.transform='translate(-50%,-50%)'}
+let stickPointer=null;
+function joyMove(e){
+  const st=$('#stick'),k=$('#knob');if(!st||!k)return;const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.32,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}
+  k.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;updateJoy(dx,dy);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  applyCtrlMode(ctrlMode);
+  const st=$('#stick');
+  if(st){
+    st.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;try{st.setPointerCapture(e.pointerId)}catch(err){}joyMove(e)});
+    st.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId)joyMove(e)});
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>st.addEventListener(ev,e=>{if(stickPointer===e.pointerId){stickPointer=null;releaseJoy()}}));
+  }
+  const sel=$('#ctrlMode');if(sel)sel.value=ctrlMode;
+});
+$('#ctrlMode').onchange=e=>applyCtrlMode(e.target.value);
+$('#modeBtn').onclick=()=>applyCtrlMode(isMobileCtrl()?'pc':'mobile');
 function startOnline(asHost){
   if(!window.Peer){$('#onlineStatus').textContent='联机组件加载失败，请刷新重试';return}
   myName=$('#nick').value.trim()||'玩家';targetCount=+$('#pcount').value;forcedGame=$('#gamePick').value;
@@ -265,7 +299,7 @@ function drawAnti(s,i,vw,vh,color){
  text(Math.floor(q.dist)+'m',12,vh*.5-10,14,'#fff');text('P'+(i+1),12,18,13,color);
  panel(vw-120,10,108,26,6,'#0a1228cc','#6ee7ff',2);text(q.speed+' km/h',vw-66,28,12,'#fff','center');
 }
-async function lockLandscape(){if(!matchMedia('(pointer:coarse)').matches)return;try{await document.documentElement.requestFullscreen?.();await window.screen.orientation?.lock?.('landscape')}catch(e){}}
+async function lockLandscape(){if(!isMobileCtrl())return;try{await document.documentElement.requestFullscreen?.();await window.screen.orientation?.lock?.('landscape')}catch(e){}}
 function unlockLandscape(){try{window.screen.orientation?.unlock?.()}catch(e){}}
 function goto(s){screen=s;document.body.classList.toggle('playing',s==='play');['menu','lobby','play','result'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==s));if(s==='play')lockLandscape();else unlockLandscape()}
 $('#gameList').innerHTML=GAMES.map((g,i)=>`<div class="card"><span class="no">${i+1}</span><b><span class="icon">${g.icon}</span>${g.name}</b><div class="hint">${g.desc}</div></div>`).join('');
